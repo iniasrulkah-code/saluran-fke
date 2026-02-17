@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WhatsApp Ultra Final v5</title>
+    <style>
+        :root {
+            --bg-amoled: #0b141a;
+            --header-dark: #111b21;
+            --wa-green-admin: #0b3d31; 
+            --wa-accent: #00a884;
+            --text-main: #e9edef;
+            --text-dim: #8696a0;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            background-color: var(--bg-amoled);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            height: 100vh; display: flex; flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* HEADER FIX */
+        .header {
+            background: var(--header-dark);
+            padding: 10px 12px; display: flex; align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            z-index: 100;
+        }
+        .header-content { display: flex; align-items: center; gap: 12px; flex: 1; }
+        .pp-container { width: 38px; height: 38px; border-radius: 50%; background: #2a3942; overflow: hidden; cursor: pointer; }
+        
+        /* Nama Saluran Bisa Diedit */
+        .channel-name { 
+            margin: 0; font-size: 16px; font-weight: 500; 
+            background: none; border: none; color: white; 
+            outline: none; width: fit-content;
+        }
+        .follower-count { margin: 0; font-size: 12px; color: var(--text-dim); }
+
+        /* CHAT AREA */
+        #chat-flow {
+            flex: 1; padding: 12px; overflow-y: auto;
+            background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+            background-size: 400px; background-blend-mode: overlay;
+            background-color: rgba(11, 20, 26, 0.99);
+            display: flex; flex-direction: column; gap: 8px;
+        }
+
+        /* BUBBLE ADMIN (KANAN) */
+        .msg-container { max-width: 85%; align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; }
+        .bubble { 
+            background: var(--wa-green-admin); 
+            padding: 8px 10px; border-radius: 10px; border-top-right-radius: 2px;
+            font-size: 15px; box-shadow: 0 1px 1px rgba(0,0,0,0.2);
+            color: white;
+        }
+        .img-preview { width: 100%; border-radius: 8px; margin-bottom: 4px; display: block; }
+
+        /* REACTION PILL */
+        .reaction-pill {
+            display: inline-flex; align-items: center; background: #182229; 
+            border: 1px solid #313d45; padding: 3px 8px; border-radius: 20px;
+            margin-top: -10px; margin-right: 8px; gap: 4px; z-index: 2; cursor: pointer;
+        }
+        .emoji-list { display: flex; gap: 2px; font-size: 12px; }
+        .count-val { font-size: 11px; color: var(--text-dim); font-weight: 600; }
+
+        /* POLLING */
+        .poll-box { min-width: 230px; }
+        .poll-opt { margin-bottom: 10px; cursor: pointer; }
+        .poll-circle {
+            width: 18px; height: 18px; border: 2px solid #8696a0;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        }
+        .poll-opt.voted .poll-circle { background: var(--wa-accent); border-color: var(--wa-accent); }
+        .poll-opt.voted .poll-circle::after { content: '✓'; color: white; font-size: 11px; }
+        .poll-track { height: 5px; background: rgba(255,255,255,0.1); border-radius: 10px; margin-top: 5px; }
+        .poll-fill { height: 100%; width: 0%; background: var(--wa-accent); border-radius: 10px; transition: width 0.6s ease; }
+
+        /* FOOTER */
+        .footer { background: var(--header-dark); padding: 10px; display: flex; align-items: center; gap: 8px; }
+        .input-wrap { flex: 1; background: #2a3942; border-radius: 25px; display: flex; align-items: center; padding: 0 15px; }
+        .wa-in { flex: 1; background: none; border: none; padding: 12px 5px; color: white; outline: none; }
+        .send-btn { background: var(--wa-accent); width: 45px; height: 45px; border-radius: 50%; border: none; display: flex; justify-content: center; align-items: center; cursor: pointer; }
+
+        /* MODAL */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 1000; flex-direction: column; align-items: center; justify-content: center; }
+        .modal-input { width: 85%; background: #2a3942; border: none; border-radius: 10px; padding: 12px; color: white; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="header-content">
+            <svg viewBox="0 0 24 24" width="24" fill="white"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+            <div class="pp-container">
+                <img src="https://via.placeholder.com/40" id="pp-img" style="width:100%; height:100%;" onclick="document.getElementById('pp-in').click()">
+            </div>
+            <div style="flex: 1;">
+                <input type="text" class="channel-name" value="MAS ADEN" id="chan-name">
+                <p class="follower-count">22Rb pengikut</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="chat-flow"></div>
+
+    <div class="footer">
+        <div class="input-wrap">
+            <svg viewBox="0 0 24 24" width="24" fill="#8696a0" onclick="document.getElementById('img-in').click()"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zm-5.04-6.71l-2.75 3.54-1.96-2.36L6.5 17h11l-3.54-4.71z"/></svg>
+            <input type="text" id="wa-msg" class="wa-in" placeholder="Ketik pesan">
+            <svg viewBox="0 0 24 24" width="24" fill="#8696a0" onclick="openPoll()"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14h-2v-3H7v-2h3V8h2v3h3v2h-3v4z"/></svg>
+        </div>
+        <button class="send-btn" onclick="sendText()"><svg viewBox="0 0 24 24" width="24" fill="white"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+    </div>
+
+    <div id="img-modal" class="modal">
+        <img id="modal-preview" style="max-width: 80%; max-height: 40%; border-radius: 10px; margin-bottom: 10px;">
+        <input type="text" id="img-caption" class="modal-input" placeholder="Keterangan foto...">
+        <button class="send-btn" onclick="postImageMsg()">KIRIM</button>
+    </div>
+
+    <div id="poll-modal" class="modal">
+        <input type="text" id="p-q" class="modal-input" placeholder="Pertanyaan">
+        <input type="text" id="p-o1" class="modal-input" placeholder="Opsi 1">
+        <input type="text" id="p-o2" class="modal-input" placeholder="Opsi 2">
+        <button class="send-btn" onclick="postPoll()">BUAT</button>
+    </div>
+
+    <input type="file" id="pp-in" hidden accept="image/*">
+    <input type="file" id="img-in" hidden accept="image/*">
+
+    <script>
+        let tempImgSrc = "";
+
+        function addMsg(txt, img, isPoll, opts=[]) {
+            const id = Date.now();
+            const flow = document.getElementById('chat-flow');
+            
+            let inner = isPoll ? `
+                <div class="poll-box" id="poll-${id}">
+                    <span style="font-weight:700; display:block; margin-bottom:4px;">${txt}</span>
+                    <div style="font-size:11px; color:rgba(255,255,255,0.5); margin-bottom:10px;">Pilih satu atau lebih</div>
+                    ${opts.map((o,i) => `
+                        <div class="poll-opt" onclick="handleVote(this, ${id}, ${i})">
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <div class="poll-circle"></div>
+                                <div style="flex:1; display:flex; justify-content:space-between; font-size:14px;">
+                                    <span>${o}</span><span id="v-${id}-${i}">0</span>
+                                </div>
+                            </div>
+                            <div class="poll-track"><div class="poll-fill" id="b-${id}-${i}"></div></div>
+                        </div>`).join('')}
+                </div>` : (img ? `<img src="${img}" class="img-preview"><span>${txt}</span>` : `<span>${txt}</span>`);
+
+            flow.innerHTML += `
+                <div class="msg-container">
+                    <div class="bubble">${inner}</div>
+                    <div class="reaction-pill" id="pill-${id}" onclick="editEmojis(${id})">
+                        <div class="emoji-list" id="e-${id}"><span>👍</span></div>
+                        <span class="count-val" id="c-${id}">0</span>
+                    </div>
+                </div>`;
+            
+            flow.scrollTop = flow.scrollHeight;
+            if(isPoll) runPollAuto(id);
+            runEmojiAuto(id);
+        }
+
+        // TOGGLE CENTANG POLLING
+        function handleVote(el, id, i) {
+            const isVoted = el.classList.contains('voted');
+            const opts = el.parentElement.querySelectorAll('.poll-opt');
+            opts.forEach(o => o.classList.remove('voted'));
+            if(!isVoted) el.classList.add('voted'); 
+        }
+
+        function runPollAuto(id) {
+            let v1 = 0, v2 = 0;
+            const iv = setInterval(() => {
+                v1 += Math.floor(Math.random()*40)+10;
+                v2 += Math.floor(Math.random()*25)+5;
+                if(v1+v2 >= 7500) { v1=5120; v2=2380; clearInterval(iv); }
+                document.getElementById(`v-${id}-0`).innerText = v1.toLocaleString('id-ID');
+                document.getElementById(`v-${id}-1`).innerText = v2.toLocaleString('id-ID');
+                document.getElementById(`b-${id}-0`).style.width = (v1/(v1+v2)*100)+'%';
+                document.getElementById(`b-${id}-1`).style.width = (v2/(v1+v2)*100)+'%';
+            }, 150);
+        }
+
+        // EMOJI LAMBAT (SLOW MOTION)
+        function runEmojiAuto(id) {
+            let c = 0; 
+            const list = document.getElementById('e-'+id);
+            const target = Math.floor(Math.random() * 8000) + 1200;
+            const iv = setInterval(() => {
+                c += Math.floor(Math.random()*12)+3; // Nambah dikit-dikit
+                if(c >= target) { c = target; clearInterval(iv); }
+                document.getElementById('c-'+id).innerText = c.toLocaleString('id-ID');
+                if(c > (target*0.2) && list.children.length < 2) appendEmoji(list, '❤️');
+                if(c > (target*0.5) && list.children.length < 3) appendEmoji(list, '🔥');
+                if(c > (target*0.8) && list.children.length < 4) appendEmoji(list, '🥰');
+            }, 130);
+        }
+
+        function appendEmoji(p, char) { const s = document.createElement('span'); s.innerText = char; p.appendChild(s); }
+        function editEmojis(id) { const n = prompt("Ganti 4 emoji:", "👍❤️🔥🥰"); if(n){ const l = document.getElementById('e-'+id); l.innerHTML=""; [...n].slice(0,4).forEach(c => appendEmoji(l,c)); }}
+        function sendText() { const v = document.getElementById('wa-msg').value; if(v.trim()) addMsg(v, null, false); document.getElementById('wa-msg').value = ""; }
+        function openPoll() { document.getElementById('poll-modal').style.display='flex'; }
+        function postPoll() { const q = document.getElementById('p-q').value; const o = [document.getElementById('p-o1').value, document.getElementById('p-o2').value]; if(q) addMsg(q, null, true, o); document.getElementById('poll-modal').style.display='none'; }
+        
+        // FOTO HANDLER
+        document.getElementById('img-in').onchange = e => { const r = new FileReader(); r.onload = x => { tempImgSrc = x.target.result; document.getElementById('modal-preview').src = tempImgSrc; document.getElementById('img-modal').style.display = 'flex'; }; r.readAsDataURL(e.target.files[0]); };
+        function postImageMsg() { const cap = document.getElementById('img-caption').value; addMsg(cap, tempImgSrc, false); document.getElementById('img-modal').style.display = 'none'; document.getElementById('img-caption').value = ""; }
+        
+        // PP HANDLER
+        document.getElementById('pp-in').onchange = e => { const r = new FileReader(); r.onload = x => document.getElementById('pp-img').src = x.target.result; r.readAsDataURL(e.target.files[0]); };
+        
+        document.getElementById('wa-msg').onkeypress = e => { if(e.key==='Enter') sendText() };
+    </script>
+</body>
+</html>
